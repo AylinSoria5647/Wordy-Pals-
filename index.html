@@ -1,0 +1,1034 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Wordy Pals - Kids Interactive 3D Flashcards & Quiz</title>
+    <style>
+        *, *::before, *::after { box-sizing: border-box; }
+        
+        body { 
+            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; 
+            background: linear-gradient(135deg, #f3e8ff 0%, #e0f2fe 100%); 
+            color: #334155; 
+            margin: 0; 
+            padding: 20px; 
+            display: flex; 
+            justify-content: center; 
+            align-items: center; 
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        .app-container {
+            background-color: white;
+            padding: 30px;
+            border-radius: 32px;
+            box-shadow: 0 15px 30px rgba(147, 51, 234, 0.08);
+            max-width: 480px;
+            width: 100%;
+            text-align: center;
+            border: 5px solid #e9d5ff; 
+            position: relative;
+            z-index: 10;
+        }
+
+        h1.app-title { 
+            font-size: 2.4rem; 
+            color: #7c3aed; 
+            margin: 0 0 15px 0; 
+            font-weight: 800; 
+            text-shadow: 0 2px 4px rgba(124, 58, 237, 0.1);
+        }
+
+        .category-select { 
+            width: 100%; 
+            padding: 14px; 
+            font-size: 1.1rem; 
+            font-weight: bold; 
+            border-radius: 20px; 
+            border: 3px solid #ddd6fe; 
+            background-color: #f5f3ff; 
+            color: #6d28d9; 
+            margin-bottom: 20px; 
+            cursor: pointer; 
+            outline: none; 
+            box-shadow: 0 4px 6px rgba(109, 40, 217, 0.05);
+        }
+
+        /* 3D Flashcard CSS Engine */
+        .flashcard-wrapper {
+            perspective: 1000px;
+            width: 100%;
+            height: 440px;
+            margin-bottom: 20px;
+        }
+
+        .flashcard {
+            width: 100%;
+            height: 100%;
+            position: relative;
+            transform-style: preserve-3d;
+            transition: transform 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+            cursor: pointer;
+        }
+
+        .flashcard.flipped {
+            transform: rotateY(180deg);
+        }
+
+        .card-face {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            backface-visibility: hidden;
+            border-radius: 32px;
+            border: 5px solid #e9d5ff;
+            background-color: white;
+            padding: 25px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 15px 30px rgba(147, 51, 234, 0.08);
+            transition: border-color 0.3s ease;
+        }
+
+        .flashcard:hover .card-face {
+            border-color: #d8b4fe;
+        }
+
+        .card-front {
+            background: linear-gradient(135deg, #ffffff 0%, #faf5ff 100%);
+        }
+
+        .card-back {
+            transform: rotateY(180deg);
+            background: linear-gradient(135deg, #ffffff 0%, #f0fdf4 100%);
+        }
+
+        .image-container { 
+            width: 150px; 
+            height: 150px; 
+            background-color: #fae8ff; 
+            border-radius: 50%; 
+            display: flex; 
+            justify-content: center; 
+            align-items: center; 
+            border: 4px solid #f3d8fa; 
+            font-size: 5.5rem; 
+            box-shadow: 0 8px 16px rgba(0,0,0,0.04);
+            user-select: none;
+        }
+
+        .word-display {
+            font-size: 3.5rem;
+            color: #1e1b4b; 
+            margin: 0; 
+            font-weight: 800; 
+            letter-spacing: -1px; 
+        }
+
+        .sentence-box { 
+            background-color: #f8fafc; 
+            border-left: 5px solid #818cf8; 
+            padding: 12px 15px; 
+            margin: 10px 0; 
+            border-radius: 12px; 
+            font-size: 1.1rem; 
+            color: #475569; 
+            text-align: left; 
+            line-height: 1.4; 
+            width: 100%;
+        }
+        .sentence-box strong { color: #312e81; }
+
+        .action-zone { 
+            display: flex; 
+            justify-content: space-around; 
+            margin: 10px 0; 
+            gap: 15px; 
+            width: 100%;
+        }
+
+        .btn { 
+            border: none; 
+            padding: 14px 20px; 
+            font-size: 1.2rem; 
+            font-weight: bold; 
+            border-radius: 50px; 
+            cursor: pointer; 
+            box-shadow: 0 6px 12px rgba(0,0,0,0.04); 
+            flex: 1; 
+            display: flex; 
+            justify-content: center; 
+            align-items: center; 
+            gap: 8px; 
+            transition: transform 0.1s ease;
+        }
+        .btn:active { transform: scale(0.96); }
+        .btn-listen { background: linear-gradient(135deg, #a7f3d0 0%, #6ee7b7 100%); color: #064e3b; } 
+        .btn-speak { background: linear-gradient(135deg, #fbcfe8 0%, #f472b6 100%); color: #500733; } 
+
+        .attempts-box { 
+            font-size: 1.05rem; 
+            color: #64748b; 
+            margin: 10px 0; 
+            font-weight: 600; 
+        }
+
+        .feedback-badge { 
+            font-size: 1.1rem; 
+            font-weight: bold; 
+            padding: 14px; 
+            border-radius: 16px; 
+            margin-top: 15px; 
+            display: none; 
+            line-height: 1.4; 
+        }
+        .feedback-success { background-color: #dcfce7; color: #166534; border: 2px solid #bbf7d0; }
+        .feedback-error { background-color: #fee2e2; color: #991b1b; border: 2px solid #fecaca; }
+
+        .nav-buttons { 
+            margin-top: 20px; 
+            display: flex; 
+            justify-content: space-between; 
+            border-top: 2px solid #e2e8f0; 
+            padding-top: 20px; 
+            gap: 20px; 
+        }
+        .btn-nav { 
+            background-color: white; 
+            color: #64748b; 
+            font-size: 1.05rem; 
+            padding: 14px 24px; 
+            border-radius: 20px; 
+            flex: 1; 
+            border: 2px solid #e2e8f0; 
+            font-weight: bold; 
+            cursor: pointer; 
+            box-shadow: 0 4px 6px rgba(0,0,0,0.02);
+            transition: all 0.2s ease;
+        }
+        .btn-nav:hover { 
+            background-color: #f1f5f9; 
+            color: #334155;
+            border-color: #cbd5e1;
+        }
+
+        /* Quiz Mode Layout & Design Elements */
+        .quiz-container {
+            display: none; 
+            animation: fadeIn 0.5s ease-out;
+        }
+
+        .quiz-card {
+            background-color: white;
+            border-radius: 32px;
+            border: 5px solid #fed7aa; 
+            padding: 30px;
+            box-shadow: 0 15px 30px rgba(249, 115, 22, 0.08);
+            margin-bottom: 20px;
+        }
+
+        .quiz-score-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-weight: bold;
+            color: #ea580c;
+            margin-bottom: 15px;
+            font-size: 1.1rem;
+        }
+
+        .options-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            margin-top: 20px;
+            width: 100%;
+        }
+
+        .btn-option {
+            background-color: #fff7ed;
+            color: #c2410c;
+            border: 3px solid #ffedd5;
+            padding: 16px;
+            font-size: 1.2rem;
+            font-weight: bold;
+            border-radius: 20px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.02);
+        }
+
+        .btn-option:hover {
+            background-color: #ffedd5;
+            border-color: #fdba74;
+            transform: translateY(-2px);
+        }
+
+        .btn-option:active {
+            transform: translateY(0);
+        }
+
+        /* Results Screen */
+        .results-container {
+            display: none;
+            animation: scaleIn 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        .btn-quiz-control {
+            background: linear-gradient(135deg, #ffedd5 0%, #fed7aa 100%);
+            color: #ea580c;
+            border: 3px solid #fdba74;
+            border-radius: 50px;
+            padding: 12px 24px;
+            font-size: 1.1rem;
+            font-weight: bold;
+            cursor: pointer;
+            margin-top: 15px;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.04);
+            transition: all 0.2s ease;
+        }
+
+        .btn-quiz-control:hover {
+            transform: scale(1.05);
+            background: linear-gradient(135deg, #fed7aa 0%, #fdba74 100%);
+        }
+
+        /* General Helper Elements */
+        .guess-badge {
+            font-size: 1.2rem;
+            font-weight: 800;
+            color: #a855f7;
+            background-color: #f3e8ff;
+            padding: 8px 20px;
+            border-radius: 50px;
+            margin-bottom: 10px;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            animation: bounce 2s infinite;
+        }
+
+        .tap-prompt {
+            font-size: 0.95rem;
+            color: #94a3b8;
+            font-weight: 600;
+            margin-bottom: 10px;
+        }
+
+        .confetti-piece { 
+            position: absolute; 
+            width: 10px; 
+            height: 10px; 
+            top: 50%; 
+            left: 50%; 
+            border-radius: 50%; 
+            animation: explodeParticles 1s ease-out forwards; 
+        }
+
+        @keyframes explodeParticles { 
+            0% { transform: translate(-50%, -50%) scale(1); opacity: 1; } 
+            100% { transform: translate(var(--x), var(--y)) scale(0.4); opacity: 0; } 
+        }
+
+        @keyframes bounce {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-5px); }
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @keyframes scaleIn {
+            from { opacity: 0; transform: scale(0.9); }
+            to { opacity: 1; transform: scale(1); }
+        }
+    </style>
+</head>
+<body>
+
+<div class="app-container" id="main-content">
+    
+    <!-- MAIN FLASHCARD MODE -->
+    <div id="flashcard-mode">
+        <h1 class="app-title">🦄 Wordy Pals</h1>
+        
+        <select id="category-selector" class="category-select" onchange="changeCategory()">
+            <option value="animals">🐱 Animals</option>
+            <option value="plants">🌱 Plants</option>
+            <option value="fruits">🍎 Fruits & Veggies</option>
+            <option value="food">🍔 Food</option>
+            <option value="clothes">👕 Clothes</option>
+            <option value="accessories">🕶️ Accessories</option>
+            <option value="toys">🧸 Toys</option>
+            <option value="games">🎮 Games</option>
+            <option value="kitchen">🍳 Kitchen</option>
+            <option value="school">🎒 School</option>
+        </select>
+        
+        <!-- 3D Flippable Flashcard Viewport -->
+        <div class="flashcard-wrapper">
+            <div id="flashcard" class="flashcard" onclick="handleCardClick(event)">
+                
+                <!-- Card Front Side -->
+                <div class="card-face card-front">
+                    <div id="graphic-area" class="image-container">🐱</div>
+                    <div class="guess-badge">Guess the word!</div>
+                    <div class="tap-prompt">✨ Tap Card to Flip ✨</div>
+                </div>
+                
+                <!-- Card Back Side -->
+                <div class="card-face card-back">
+                    <h1 id="word-text" class="word-display">Cat</h1>
+                    
+                    <div class="sentence-box" id="sentence-container">
+                        <strong>Daily life:</strong> <span id="word-sentence">The small cat says meow when it wants milk.</span>
+                    </div>
+
+                    <div class="attempts-box">
+                        Attempts left: <span id="attempts-count" style="color: #ec4899;">3</span> / 3
+                    </div>
+
+                    <div class="action-zone">
+                        <button class="btn btn-listen" onclick="playAudio(event)">🔊 Listen</button>
+                        <button id="mic-btn" class="btn btn-speak" onclick="startSpeechRecognition(event)">🎤 Speak</button>
+                    </div>
+                    
+                    <div class="tap-prompt" style="color: #94a3b8; font-weight: 500;">🔄 Tap anywhere else to flip back</div>
+                </div>
+
+            </div>
+        </div>
+
+        <!-- Quick Access to Quiz -->
+        <button class="btn-quiz-control" onclick="startQuiz()" style="width: 100%; justify-content: center; margin-bottom: 20px;">
+            🎮 Play Arena Quiz!
+        </button>
+
+        <!-- Navigation Area -->
+        <div class="nav-buttons">
+            <button class="btn btn-nav" onclick="prevWord()">← Back</button>
+            <button class="btn btn-nav" onclick="nextWord()">Next →</button>
+        </div>
+    </div>
+
+    <!-- PLAYABLE QUIZ MODE -->
+    <div id="quiz-mode" class="quiz-container">
+        <h1 class="app-title" style="color: #f97316;">🌟 Arena Quiz!</h1>
+        
+        <div class="quiz-card">
+            <div class="quiz-score-header">
+                <span id="quiz-question-number">Question: 1/5</span>
+                <span id="quiz-current-score">Score: 0</span>
+            </div>
+            
+            <div id="quiz-image" class="image-container" style="background-color: #ffedd5; border-color: #fed7aa; margin-top: 0;">❓</div>
+            
+            <h2 style="font-size: 1.6rem; color: #7c2d12; margin: 15px 0 5px 0;">What is this?</h2>
+            <p style="color: #9a3412; font-size: 0.95rem; margin: 0 0 15px 0; font-weight: 600;">Choose the correct word!</p>
+
+            <div class="options-grid" id="quiz-options-container">
+                <!-- Buttons will be injected here dynamically -->
+            </div>
+        </div>
+
+        <button class="btn-nav" onclick="quitQuiz()" style="width: 100%; max-width: 100%; padding: 14px;">
+            🚪 Exit Quiz
+        </button>
+    </div>
+
+    <!-- QUIZ RESULTS SCREEN -->
+    <div id="results-mode" class="results-container">
+        <h1 class="app-title" style="color: #10b981;">🎉 Well Done!</h1>
+        
+        <div class="quiz-card" style="border-color: #a7f3d0; box-shadow: 0 15px 30px rgba(16, 185, 129, 0.08);">
+            <div style="font-size: 6rem; margin-bottom: 10px;">🏆</div>
+            <h2 style="font-size: 2rem; color: #064e3b; margin: 0 0 10px 0;">Quiz Finished!</h2>
+            
+            <p style="font-size: 1.3rem; font-weight: bold; color: #047857; margin-bottom: 15px;">
+                Your Score: <span id="final-score">0</span> / 50 points
+            </p>
+            
+            <p id="results-feedback-message" style="color: #065f46; line-height: 1.5; font-size: 1.05rem;">
+                Fantastic! You are a vocabulary master!
+            </p>
+        </div>
+
+        <div style="display: flex; gap: 15px; width: 100%;">
+            <!-- Friendly buttons to exit or retry with a randomized shuffle of new words -->
+            <button class="btn-nav" onclick="quitQuiz()" style="flex: 1; padding: 14px;">🚪 Exit Quiz</button>
+            <button class="btn-quiz-control" onclick="startQuiz()" style="flex: 1; margin: 0; padding: 14px; justify-content: center;">🔄 Play Another Quiz</button>
+        </div>
+    </div>
+
+    <!-- Feedback Banner Shared -->
+    <div id="feedback-area" class="feedback-badge"></div>
+
+</div>
+
+<script>
+    // 15 Practice Words per Category
+    const dataset = {
+        animals: [
+            { word: 'Cat', sentence: 'The small cat says meow when it wants milk.', icon: '🐱' },
+            { word: 'Dog', sentence: 'The happy dog wags its tail to say hello.', icon: '🐶' },
+            { word: 'Lion', sentence: 'The lion rules the safari with a loud roar.', icon: '🦁' },
+            { word: 'Tiger', sentence: 'The tiger has orange fur with black stripes.', icon: '🐯' },
+            { word: 'Rabbit', sentence: 'The fluffy rabbit eats a crunchy carrot.', icon: '🐰' },
+            { word: 'Elephant', sentence: 'The huge elephant drinks water with its long trunk.', icon: '🐘' },
+            { word: 'Monkey', sentence: 'The clever monkey swings quickly from tree to tree.', icon: '🐵' },
+            { word: 'Bear', sentence: 'The big brown bear catches fish in the cold river.', icon: '🐻' },
+            { word: 'Panda', sentence: 'The cute panda loves to chew on green bamboo sheets.', icon: '🐼' },
+            { word: 'Giraffe', sentence: 'The tall giraffe eats leaves from the highest branches.', icon: '🦒' },
+            { word: 'Fox', sentence: 'The sneaky orange fox runs through the deep forest.', icon: '🦊' },
+            { word: 'Frog', sentence: 'The little green frog jumps into the quiet pond.', icon: '🐸' },
+            { word: 'Duck', sentence: 'The yellow duck swims safely behind its mother.', icon: '🦆' },
+            { word: 'Cow', sentence: 'The spotted cow eats fresh grass on the farm.', icon: '🐮' },
+            { word: 'Horse', sentence: 'The strong horse runs very fast across the field.', icon: '🐴' }
+        ],
+        plants: [
+            { word: 'Tree', sentence: 'The tall green tree gives us cool shade.', icon: '🌳' },
+            { word: 'Leaf', sentence: 'An autumn leaf gently blows in the wind.', icon: '🍃' },
+            { word: 'Cactus', sentence: 'A cute cactus grows in the hot desert sand.', icon: '🌵' },
+            { word: 'Flower', sentence: 'The red flower smells beautiful in the spring morning.', icon: '🌸' },
+            { word: 'Rose', sentence: 'Be careful with the sharp thorns on the red rose.', icon: '🌹' },
+            { word: 'Sunflower', sentence: 'The bright yellow sunflower always turns toward the sun.', icon: '🌻' },
+            { word: 'Grass', sentence: 'The green grass feels soft under my bare feet.', icon: '🌱' },
+            { word: 'Bush', sentence: 'A small bird built a tiny nest inside the green bush.', icon: '🌿' },
+            { word: 'Mushroom', sentence: 'A little mushroom grows near the old tree root.', icon: '🍄' },
+            { word: 'Seed', sentence: 'We plant a small seed in the rich soil.', icon: '🌱' },
+            { word: 'Root', sentence: 'The strong root drinks water deep from under the ground.', icon: '🪵' },
+            { word: 'Palm', sentence: 'The tropical palm tree sways near the sandy beach.', icon: '🌴' },
+            { word: 'Fern', sentence: 'The green fern leaves look like beautiful feathers.', icon: '🌿' },
+            { word: 'Bamboo', sentence: 'The green bamboo grows very straight and tall.', icon: '🎋' },
+            { word: 'Pine', sentence: 'The green pine tree keeps its color all winter long.', icon: '🌲' }
+        ],
+        fruits: [
+            { word: 'Apple', sentence: 'Crunchy apples are a very healthy snack.', icon: '🍎' },
+            { word: 'Banana', sentence: 'The sweet yellow banana is easy to peel.', icon: '🍌' },
+            { word: 'Tomato', sentence: 'We slice the red tomato for our hamburger.', icon: '🍅' },
+            { word: 'Orange', sentence: 'I drink fresh orange juice every morning.', icon: '🍊' },
+            { word: 'Strawberry', sentence: 'The red strawberry tastes great with sweet cream.', icon: '🍓' },
+            { word: 'Grapes', sentence: 'The purple grapes grow in large heavy bunches.', icon: '🍇' },
+            { word: 'Watermelon', sentence: 'The sweet watermelon keeps us cool in the summer.', icon: '🍉' },
+            { word: 'Pineapple', sentence: 'The yellow pineapple wears a prickly green crown.', icon: '🍍' },
+            { word: 'Lemon', sentence: 'The yellow lemon is too sour to eat plain.', icon: '🍋' },
+            { word: 'Peach', sentence: 'The fuzzy peach has a sweet and juicy taste.', icon: '🍑' },
+            { word: 'Cherry', sentence: 'The red cherry sits on top of the birthday cake.', icon: '🍒' },
+            { word: 'Avocado', sentence: 'We mash the soft green avocado to make tasty sauce.', icon: '🥑' },
+            { word: 'Carrot', sentence: 'The crunchy orange carrot is good for your eyes.', icon: '🥕' },
+            { word: 'Potato', sentence: 'We use the brown potato to make crispy french fries.', icon: '🥔' },
+            { word: 'Onion', sentence: 'Cutting a white onion can make your eyes water.', icon: '🧅' }
+        ],
+        food: [
+            { word: 'Bread', sentence: 'We use warm bread to make a tasty sandwich.', icon: '🍞' },
+            { word: 'Cheese', sentence: 'Mice like to eat pieces of yellow cheese.', icon: '🧀' },
+            { word: 'Egg', sentence: 'We fry a fresh egg for breakfast every day.', icon: '🍳' },
+            { word: 'Milk', sentence: 'Pour a cold glass of milk to drink with cookies.', icon: '🥛' },
+            { word: 'Rice', sentence: 'The white rice is a basic part of dinner.', icon: '🍚' },
+            { word: 'Soup', sentence: 'The hot chicken soup makes me feel much better.', icon: '🥣' },
+            { word: 'Meat', sentence: 'The cooked meat is the main part of the meal.', icon: '🥩' },
+            { word: 'Fish', sentence: 'We grill the fresh fish with lemon and salt.', icon: '🐟' },
+            { word: 'Pizza', sentence: 'My friends and I share a large cheese pizza.', icon: '🍕' },
+            { word: 'Burger', sentence: 'The big burger has lettuce, cheese, and pickles.', icon: '🍔' },
+            { word: 'Cake', sentence: 'Blow out the candles on your chocolate birthday cake.', icon: '🎂' },
+            { word: 'Cookie', sentence: 'The sweet chocolate chip cookie is soft and warm.', icon: '🍪' },
+            { word: 'Butter', sentence: 'Spread some yellow butter on your warm toast.', icon: '🧈' },
+            { word: 'Honey', sentence: 'The busy bees make sweet golden honey for us.', icon: '🍯' },
+            { word: 'Salad', sentence: 'The fresh green salad is full of crispy leaves.', icon: '🥗' }
+        ],
+        clothes: [
+            { word: 'Shirt', sentence: 'I button up my clean shirt in the morning.', icon: '👕' },
+            { word: 'Hat', sentence: 'Wear a beach hat to stay cool under the sun.', icon: '👒' },
+            { word: 'Pants', sentence: 'He pulls up his blue pants before putting on shoes.', icon: '👖' },
+            { word: 'Dress', sentence: 'She wears a beautiful pink dress to the party.', icon: '👗' },
+            { word: 'Coat', sentence: 'Put on your warm heavy coat because it is snowing.', icon: '🧥' },
+            { word: 'Socks', sentence: 'Keep your warm socks on so your feet stay cozy.', icon: '🧦' },
+            { word: 'Shoes', sentence: 'Tie the laces on your running shoes carefully.', icon: '👟' },
+            { word: 'Skirt', sentence: 'The colorful skirt spins around when she dances.', icon: '👗' },
+            { word: 'Jacket', sentence: 'Zip up your light jacket before you go outside.', icon: '🧥' },
+            { word: 'Boots', sentence: 'Wear your yellow rain boots to jump in puddles.', icon: '👢' },
+            { word: 'Gloves', sentence: 'The soft woolen gloves keep your fingers warm.', icon: '🧤' },
+            { word: 'Scarf', sentence: 'Wrap the long red scarf tightly around your neck.', icon: '🧣' },
+            { word: 'Pyjamas', sentence: 'Put on your soft pyjamas before going to bed.', icon: '🛌' },
+            { word: 'Sweater', sentence: 'The thick cozy sweater is perfect for a chilly day.', icon: '🧶' },
+            { word: 'Shorts', sentence: 'We wear comfortable shorts on hot summer afternoons.', icon: '🩳' }
+        ],
+        accessories: [
+            { word: 'Ring', sentence: 'The diamond ring looks beautiful on her finger.', icon: '💍' },
+            { word: 'Glasses', sentence: 'Put on your reading glasses to see the small words.', icon: '👓' },
+            { word: 'Watch', sentence: 'Look at your silver watch to check the exact time.', icon: '⌚' },
+            { word: 'Belt', sentence: 'The leather belt keeps his pants from falling down.', icon: '🧣' },
+            { word: 'Wallet', sentence: 'He keeps his coins inside his pocket wallet.', icon: '👛' },
+            { word: 'Backpack', sentence: 'Pack your heavy school books into your green backpack.', icon: '🎒' },
+            { word: 'Umbrella', sentence: 'Open the big umbrella to stay dry in the rain.', icon: '☂️' },
+            { word: 'Purse', sentence: 'She keeps her keys inside her small leather purse.', icon: '👜' },
+            { word: 'Necklace', sentence: 'The shiny gold necklace goes around her neck.', icon: '📿' },
+            { word: 'Bracelet', sentence: 'The colorful bracelet jingles gently on her wrist.', icon: '📿' },
+            { word: 'Crown', sentence: 'The royal king wears a golden crown on his head.', icon: '👑' },
+            { word: 'Tie', sentence: 'He wears a neat blue tie for his job interview.', icon: '👔' },
+            { word: 'Ribbon', sentence: 'Tie a bright red ribbon around the gift box.', icon: '🎀' },
+            { word: 'Keyring', sentence: 'All the house keys hang safely from the metal keyring.', icon: '🔑' },
+            { word: 'Earrings', sentence: 'The small silver earrings sparkle in the light.', icon: '💎' }
+        ],
+        toys: [
+            { word: 'Doll', sentence: 'My little sister plays house with her new doll.', icon: '🪆' },
+            { word: 'Ball', sentence: 'The soccer ball bounces very high on the grass.', icon: '⚽' },
+            { word: 'Car', sentence: 'The red toy car moves very fast across the rug.', icon: '🚗' },
+            { word: 'Train', sentence: 'The wooden toy train rides along the circular tracks.', icon: '🚂' },
+            { word: 'Blocks', sentence: 'We stack the plastic blocks to build a tall tower.', icon: '🧱' },
+            { word: 'Robot', sentence: 'The shiny toy robot can walk and flash lights.', icon: '🤖' },
+            { word: 'Kite', sentence: 'The colorful kite flies high up in the windy sky.', icon: '🪁' },
+            { word: 'Teddy', sentence: 'I hug my soft teddy bear tightly at night.', icon: '🧸' },
+            { word: 'Balloon', sentence: 'Don\'t let the red helium balloon float away into the clouds.', icon: '🎈' },
+            { word: 'Puzzle', sentence: 'Find the missing piece to finish the jigsaw puzzle.', icon: '🧩' },
+            { word: 'Plane', sentence: 'The plastic toy plane flies through the living room.', icon: '✈️' },
+            { word: 'Boat', sentence: 'The toy boat floats safely in the bath water.', icon: '⛵' },
+            { word: 'Yoyo', sentence: 'The classic yoyo spins up and down on a string.', icon: '🪀' },
+            { word: 'Crayons', sentence: 'Use the bright crayons to color the drawing.', icon: '🖍️' },
+            { word: 'Marble', sentence: 'The shiny glass marble rolls straight into the hole.', icon: '🔮' }
+        ],
+        games: [
+            { word: 'Chess', sentence: 'The king is the most important piece in chess.', icon: '♟️' },
+            { word: 'Cards', sentence: 'We sit around the table to play a game of cards.', icon: '🃏' },
+            { word: 'Dice', sentence: 'Roll the square dice to see how many steps you take.', icon: '🎲' },
+            { word: 'Puzzle', sentence: 'Solving a hard puzzle keeps your brain very sharp.', icon: '🧩' },
+            { word: 'Video', sentence: 'I play my favorite video game on the weekend.', icon: '🎮' },
+            { word: 'Domino', sentence: 'Line up the domino tiles and watch them fall down.', icon: '🀄' },
+            { word: 'Checkers', sentence: 'Jump over my red piece to win the checkers game.', icon: '🏁' },
+            { word: 'Bingo', sentence: 'Shout bingo when all your numbers get called out.', icon: '🔢' },
+            { word: 'Bowling', sentence: 'Roll the heavy ball to knock down the bowling pins.', icon: '🎳' },
+            { word: 'Dart', sentence: 'Throw the small dart at the center of the board.', icon: '🎯' },
+            { word: 'Tennis', sentence: 'Use the tennis racket to hit the bright yellow ball.', icon: '🎾' },
+            { word: 'Soccer', sentence: 'The whole team kicks the ball into the soccer net.', icon: '⚽' },
+            { word: 'Tag', sentence: 'Run fast so nobody catches you in a game of tag.', icon: '🏃' },
+            { word: 'Hide', sentence: 'Hide behind the door while I count to ten.', icon: '🙈' },
+            { word: 'Quiz', sentence: 'Answer the trivia quiz questions to test your knowledge.', icon: '❓' }
+        ],
+        kitchen: [
+            { word: 'Fork', sentence: 'We use a shiny metal fork to twist the noodles.', icon: '🍴' },
+            { word: 'Spoon', sentence: 'The baby drinks warm milk from a small spoon.', icon: '🥄' },
+            { word: 'Knife', sentence: 'An adult uses a sharp knife to cut the meat.', icon: '🔪' },
+            { word: 'Plate', sentence: 'Put the hot food onto a large clean white plate.', icon: '🍽️' },
+            { word: 'Cup', sentence: 'Pour some hot tea into your ceramic cup.', icon: '☕' },
+            { word: 'Glass', sentence: 'Fill the tall glass with cold refreshing water.', icon: '🥛' },
+            { word: 'Pan', sentence: 'Cook the eggs inside a flat non-stick frying pan.', icon: '🍳' },
+            { word: 'Pot', sentence: 'The metal pot of boiling water is very hot.', icon: '🍲' },
+            { word: 'Oven', sentence: 'Bake the chocolate chip cookies inside the hot oven.', icon: '🎛️' },
+            { word: 'Fridge', sentence: 'Keep the milk cold inside the kitchen fridge.', icon: '🧊' },
+            { word: 'Sink', sentence: 'Wash your dirty dishes inside the kitchen sink.', icon: '🚰' },
+            { word: 'Toaster', sentence: 'Put the white bread slices into the automatic toaster.', icon: '🍞' },
+            { word: 'Kettle', sentence: 'The electric kettle whistles when the water is boiling.', icon: '🫖' },
+            { word: 'Blender', sentence: 'Use the blender to mix fruits into a fresh smoothie.', icon: '🍹' },
+            { word: 'Apron', sentence: 'Tie the clean apron around your waist before cooking.', icon: '🎽' }
+        ],
+        school: [
+            { word: 'Book', sentence: 'Open your story book to find the magic dragon.', icon: '📖' },
+            { word: 'Pencil', sentence: 'Sharpen your yellow pencil to write your name.', icon: '✏️' },
+            { word: 'Pen', sentence: 'Use a blue ink pen to sign the official paper.', icon: '🖊️' },
+            { word: 'Ruler', sentence: 'Use a plastic ruler to draw a straight line.', icon: '📏' },
+            { word: 'Eraser', sentence: 'Rub out your pencil mistake with a soft eraser.', icon: '🧼' },
+            { word: 'Desk', sentence: 'Sit down at your school desk and open your notebook.', icon: '🪑' },
+            { word: 'Chair', sentence: 'Pull up a comfortable chair to watch the teacher.', icon: '🪑' },
+            { word: 'Board', sentence: 'The teacher writes the English lesson on the big board.', icon: '📋' },
+            { word: 'Paper', sentence: 'Write your answers clearly on a clean sheet of paper.', icon: '📄' },
+            { word: 'Glue', sentence: 'Use the white glue stick to paste the pictures.', icon: '🧪' },
+            { word: 'Scissors', sentence: 'Use safety scissors to cut the colorful cardboard.', icon: '✂️' },
+            { word: 'Map', sentence: 'Look at the world map to find your home country.', icon: '🗺️' },
+            { word: 'Clock', sentence: 'Look at the school clock to see when recess begins.', icon: '⏰' },
+            { word: 'Marker', sentence: 'Draw on the whiteboard using a black dry-erase marker.', icon: '🖊️' },
+            { word: 'Globe', sentence: 'Spin the round globe to see all the oceans.', icon: '🌐' }
+        ]
+    };
+
+    // 15 BRAND NEW Related Words per Category specifically dedicated to the Quiz Arena!
+    const quizDataset = {
+        animals: [
+            { word: 'Zebra', icon: '🦓' }, { word: 'Hippo', icon: '🦛' }, { word: 'Sheep', icon: '🐑' },
+            { word: 'Pig', icon: '🐷' }, { word: 'Chicken', icon: '🐔' }, { word: 'Dolphin', icon: '🐬' },
+            { word: 'Shark', icon: '🦈' }, { word: 'Whale', icon: '🐳' }, { word: 'Bird', icon: '🐦' },
+            { word: 'Snake', icon: '🐍' }, { word: 'Turtle', icon: '🐢' }, { word: 'Penguin', icon: '🐧' },
+            { word: 'Koala', icon: '🐨' }, { word: 'Kangaroo', icon: '🦘' }, { word: 'Wolf', icon: '🐺' }
+        ],
+        plants: [
+            { word: 'Tulip', icon: '🌷' }, { word: 'Oak', icon: '🌳' }, { word: 'Daisy', icon: '🌼' },
+            { word: 'Orchid', icon: '🌺' }, { word: 'Ivy', icon: '🌿' }, { word: 'Moss', icon: '🌱' },
+            { word: 'Willow', icon: '🌳' }, { word: 'Weed', icon: '🌾' }, { word: 'Maple', icon: '🍁' },
+            { word: 'Lily', icon: '💮' }, { word: 'Petal', icon: '🌸' }, { word: 'Bark', icon: '🪵' },
+            { word: 'Branch', icon: '🌿' }, { word: 'Sprout', icon: '🌱' }, { word: 'Clover', icon: '🍀' }
+        ],
+        fruits: [
+            { word: 'Pear', icon: '🍐' }, { word: 'Mango', icon: '🥭' }, { word: 'Kiwi', icon: '🥝' },
+            { word: 'Blueberry', icon: '🫐' }, { word: 'Garlic', icon: '🧄' }, { word: 'Corn', icon: '🌽' },
+            { word: 'Broccoli', icon: '🥦' }, { word: 'Coconut', icon: '🥥' }, { word: 'Pumpkin', icon: '🎃' },
+            { word: 'Grapefruit', icon: '🍊' }, { word: 'Cucumber', icon: '🥒' }, { word: 'Lettuce', icon: '🥬' },
+            { word: 'Pepper', icon: '🫑' }, { word: 'Melon', icon: '🍈' }, { word: 'Pea', icon: '🫛' }
+        ],
+        food: [
+            { word: 'Pasta', icon: '🍝' }, { word: 'Chicken', icon: '🍗' }, { word: 'Ice Cream', icon: '🍨' },
+            { word: 'Chocolate', icon: '🍫' }, { word: 'Yogurt', icon: '🥛' }, { word: 'Donut', icon: '🍩' },
+            { word: 'Hotdog', icon: '🌭' }, { word: 'Sandwich', icon: '🥪' }, { word: 'Juice', icon: '🧃' },
+            { word: 'Candy', icon: '🍬' }, { word: 'Pancake', icon: '🥞' }, { word: 'Waffle', icon: '🧇' },
+            { word: 'Popcorn', icon: '🍿' }, { word: 'Ham', icon: '🍖' }, { word: 'Jelly', icon: '🍮' }
+        ],
+        clothes: [
+            { word: 'Suit', icon: '🕴️' }, { word: 'Uniform', icon: '🥋' }, { word: 'Jeans', icon: '👖' },
+            { word: 'Gown', icon: '👗' }, { word: 'Cloak', icon: '🧥' }, { word: 'Blouse', icon: '👚' },
+            { word: 'Cardigan', icon: '🧥' }, { word: 'Swimwear', icon: '🩱' }, { word: 'Raincoat', icon: '🧥' },
+            { word: 'Mittens', icon: '🧤' }, { word: 'Overalls', icon: '👖' }, { word: 'Slippers', icon: '🥿' },
+            { word: 'Sandals', icon: '👡' }, { word: 'Robe', icon: '🥋' }, { word: 'Vest', icon: '🎽' }
+        ],
+        accessories: [
+            { word: 'Sunglasses', icon: '🕶️' }, { word: 'Hairband', icon: '👑' }, { word: 'Keychain', icon: '🔑' },
+            { word: 'Badge', icon: '📛' }, { word: 'Cap', icon: '🧢' }, { word: 'Fan', icon: '🪭' },
+            { word: 'Mask', icon: '🎭' }, { word: 'Bowtie', icon: '🦋' }, { word: 'Pin', icon: '📍' },
+            { word: 'Mirror', icon: '🪞' }, { word: 'Ribbon', icon: '🎀' }, { word: 'Handbag', icon: '👜' },
+            { word: 'Earring', icon: '💍' }, { word: 'Wallet', icon: '👛' }, { word: 'Gloves', icon: '🧤' }
+        ],
+        toys: [
+            { word: 'Slime', icon: '🧪' }, { word: 'Dinosaur', icon: '🦕' }, { word: 'Puppets', icon: '🧸' },
+            { word: 'Whistle', icon: '😗' }, { word: 'Scooter', icon: '🛴' }, { word: 'Tricycle', icon: '🚲' },
+            { word: 'Spinner', icon: '🌀' }, { word: 'Rocket', icon: '🚀' }, { word: 'Frisbee', icon: '🥏' },
+            { word: 'Sandbox', icon: '🏖️' }, { word: 'Swing', icon: '🎠' }, { word: 'Slide', icon: '🎢' },
+            { word: 'Clay', icon: '🏺' }, { word: 'Cards', icon: '🃏' }, { word: 'Chessboard', icon: '🏁' }
+        ],
+        games: [
+            { word: 'Monopoly', icon: '🏠' }, { word: 'Scrabble', icon: '🔠' }, { word: 'Golf', icon: '⛳' },
+            { word: 'Basketball', icon: '🏀' }, { word: 'Baseball', icon: '⚾' }, { word: 'Hockey', icon: '🏑' },
+            { word: 'Rugby', icon: '🏉' }, { word: 'Volleyball', icon: '🏐' }, { word: 'Cricket', icon: '🏏' },
+            { word: 'Billiards', icon: '🎱' }, { word: 'Uno', icon: '🎴' }, { word: 'Pool', icon: '🏊' },
+            { word: 'Cards', icon: '🃏' }, { word: 'Ludo', icon: '🎲' }, { word: 'Checkers', icon: '🏁' }
+        ],
+        kitchen: [
+            { word: 'Grater', icon: '🧀' }, { word: 'Peeler', icon: '🔪' }, { word: 'Whisk', icon: '🍳' },
+            { word: 'Bowl', icon: '🥣' }, { word: 'Mug', icon: '🥛' }, { word: 'Tray', icon: '🍱' },
+            { word: 'Microwave', icon: '📟' }, { word: 'Stove', icon: '🔥' }, { word: 'Mixer', icon: '🌀' },
+            { word: 'Freezer', icon: '🧊' }, { word: 'Teapot', icon: '🫖' }, { word: 'Jar', icon: '🫙' },
+            { word: 'Rolling-pin', icon: '🪵' }, { word: 'Scale', icon: '⚖️' }, { word: 'Timer', icon: '⏱️' }
+        ],
+        school: [
+            { word: 'Compass', icon: '🧭' }, { word: 'Protractor', icon: '📐' }, { word: 'Calculator', icon: '🧮' },
+            { word: 'Notebook', icon: '📓' }, { word: 'Folder', icon: '📁' }, { word: 'Backpack', icon: '🎒' },
+            { word: 'Clipboard', icon: '📋' }, { word: 'Laptop', icon: '💻' }, { word: 'Blackboard', icon: '🎓' },
+            { word: 'Chalk', icon: '🖍' }, { word: 'Sharpener', icon: '⚙️' }, { word: 'Paintbrush', icon: '🖌️' },
+            { word: 'Palette', icon: '🎨' }, { word: 'Easel', icon: '🖼️' }, { word: 'Crayons', icon: '🖍️' }
+        ]
+    };
+
+    let currentCategory = 'animals';
+    let currentIndex = 0;
+    let attemptsLeft = 3;
+
+    // Quiz State Variables
+    let quizQuestions = [];
+    let currentQuizIndex = 0;
+    let quizScore = 0;
+
+    // Smart History Memory (Tracks already asked words globally to prevent repeating fast)
+    let usedQuizQuestionsGlobal = [];
+
+    // Forcing Voice Synthesis Loader
+    let voices = [];
+    window.speechSynthesis.onvoiceschanged = () => { voices = window.speechSynthesis.getVoices(); };
+
+    function getActiveCategoryWords() { return dataset[currentCategory]; }
+
+    function updateCard() {
+        const words = getActiveCategoryWords();
+        const currentData = words[currentIndex];
+        
+        // Reset card to front side on word transition
+        const card = document.getElementById('flashcard');
+        card.classList.remove('flipped');
+
+        // Apply visual values
+        document.getElementById('word-text').innerText = currentData.word;
+        document.getElementById('word-sentence').innerText = currentData.sentence;
+        document.getElementById('graphic-area').innerText = currentData.icon;
+        
+        attemptsLeft = 3;
+        document.getElementById('attempts-count').innerText = attemptsLeft;
+        hideFeedback();
+    }
+
+    function handleCardClick(event) {
+        // Prevent flipping if clicking buttons or elements inside action zones
+        if (event.target.closest('.action-zone') || event.target.closest('.btn')) {
+            return;
+        }
+        const card = document.getElementById('flashcard');
+        card.classList.toggle('flipped');
+    }
+
+    function changeCategory() {
+        currentCategory = document.getElementById('category-selector').value;
+        currentIndex = 0;
+        updateCard();
+    }
+
+    function nextWord() {
+        const words = getActiveCategoryWords();
+        if (currentIndex < words.length - 1) { 
+            currentIndex++; 
+            updateCard(); 
+        } else {
+            // Reached the end of the 15 words category - auto trigger quiz offer!
+            showFeedback(true, "🎉 Awesome! You completed all 15 words in this category. Click 'Play Arena Quiz' to test your skills on items from ALL sections!");
+        }
+    }
+
+    function prevWord() {
+        if (currentIndex > 0) { 
+            currentIndex--; 
+            updateCard(); 
+        }
+    }
+
+    function playAudio(event) {
+        if (event) event.stopPropagation(); // Stop card flip bubble
+        const words = getActiveCategoryWords();
+        speakVoice(words[currentIndex].word, 0.75);
+    }
+
+    function speakVoice(text, rate) {
+        if ('speechSynthesis' in window) {
+            window.speechSynthesis.cancel();
+            const utterance = new SpeechSynthesisUtterance(text);
+            utterance.lang = 'en-US';
+            utterance.rate = rate;
+            const englishVoice = voices.find(voice => voice.lang.includes('en'));
+            if (englishVoice) { utterance.voice = englishVoice; }
+            window.speechSynthesis.speak(utterance);
+        } else {
+            showFeedback(false, "❌ Your browser does not support audio.");
+        }
+    }
+
+    function startSpeechRecognition(event) {
+        if (event) event.stopPropagation(); // Stop card flip bubble
+        
+        const words = getActiveCategoryWords();
+        const targetWord = words[currentIndex].word.toLowerCase();
+        const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+        
+        if (!SpeechRecognition) {
+            showFeedback(false, "❌ Speech recognition not supported. Please use Google Chrome.");
+            return;
+        }
+
+        try {
+            const recognition = new SpeechRecognition();
+            recognition.lang = 'en-US';
+            recognition.interimResults = false;
+            recognition.maxAlternatives = 1;
+
+            const micBtn = document.getElementById('mic-btn');
+            micBtn.innerText = "Listening...👂";
+            micBtn.style.opacity = "0.6";
+            recognition.start();
+
+            recognition.onresult = function(event) {
+                const spokenText = event.results[0][0].transcript.toLowerCase().trim().replace(/[.,]/g, "");
+                if (spokenText === targetWord) {
+                    speakVoice("Excellent!", 1);
+                    showFeedback(true, `🌟 Congratulations! You said: "${spokenText}" perfectly.`);
+                    triggerConfettiEffect('sentence-container');
+                    attemptsLeft = 3;
+                } else {
+                    attemptsLeft--;
+                    if (attemptsLeft <= 0) {
+                        showFeedback(false, `😢 No more attempts. You said "${spokenText}". Correct word: "${words[currentIndex].word}".`);
+                        attemptsLeft = 0;
+                    } else {
+                        showFeedback(false, `🤔 Close! I heard: "${spokenText}". Try again! Attempts left: ${attemptsLeft}`);
+                    }
+                }
+                document.getElementById('attempts-count').innerText = attemptsLeft;
+            };
+
+            recognition.onerror = function() {
+                showFeedback(false, `❌ Mic Error. If opening locally (file:///), browsers block mic access. Please upload online or use CodePen to fully use the Speak feature.`);
+                micBtn.innerText = "🎤 Speak";
+                micBtn.style.opacity = "1";
+            };
+
+            recognition.onend = function() {
+                micBtn.innerText = "🎤 Speak";
+                micBtn.style.opacity = "1";
+            };
+        } catch (e) {
+            showFeedback(false, "❌ Browser blocked mic. Run on an online secure server.");
+        }
+    }
+
+    function triggerConfettiEffect(containerId) {
+        const container = document.getElementById(containerId);
+        const colors = ['#f472b6', '#6ee7b7', '#3b82f6', '#facc15', '#a78bfa'];
+        for (let i = 0; i < 35; i++) {
+            const particle = document.createElement('div');
+            particle.classList.add('confetti-piece');
+            const targetX = (Math.random() - 0.5) * 260;
+            const targetY = (Math.random() - 0.5) * 260 - 40;
+            particle.style.setProperty('--x', `${targetX}px`);
+            particle.style.setProperty('--y', `${targetY}px`);
+            particle.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+            container.appendChild(particle);
+            setTimeout(() => particle.remove(), 1000);
+        }
+    }
+
+    function showFeedback(isSuccess, message) {
+        const feedbackArea = document.getElementById('feedback-area');
+        feedbackArea.innerText = message;
+        feedbackArea.style.display = "block";
+        feedbackArea.className = isSuccess ? "feedback-badge feedback-success" : "feedback-badge feedback-error";
+    }
+
+    function hideFeedback() { document.getElementById('feedback-area').style.display = "none"; }
+
+    /* QUIZ SYSTEM CONTROLLERS */
+    function startQuiz() {
+        hideFeedback();
+        document.getElementById('flashcard-mode').style.display = 'none';
+        document.getElementById('results-mode').style.display = 'none';
+        document.getElementById('quiz-mode').style.display = 'block';
+        
+        quizScore = 0;
+        currentQuizIndex = 0;
+        
+        // Gather ALL related words from all categories to create a mixed, diverse quiz!
+        let globalPool = [];
+        for (let cat in quizDataset) {
+            quizDataset[cat].forEach(item => {
+                globalPool.push({
+                    word: item.word,
+                    icon: item.icon,
+                    category: cat // remember category so we can pick semantic distractors!
+                });
+            });
+        }
+        
+        // Filter out already used words globally to prevent fast repetitions
+        let availablePool = globalPool.filter(item => !usedQuizQuestionsGlobal.includes(item.word));
+        
+        // If we ran out of unique questions in the global pool, reset history
+        if (availablePool.length < 5) {
+            usedQuizQuestionsGlobal = [];
+            availablePool = [...globalPool];
+        }
+        
+        // Pick 5 unique random questions from any of the 10 categories
+        quizQuestions = [];
+        for (let i = 0; i < 5; i++) {
+            if (availablePool.length === 0) break;
+            const randomIndex = Math.floor(Math.random() * availablePool.length);
+            const chosen = availablePool.splice(randomIndex, 1)[0];
+            quizQuestions.push(chosen);
+            // Save to global history
+            usedQuizQuestionsGlobal.push(chosen.word);
+        }
+        
+        loadQuizQuestion();
+    }
+
+    function loadQuizQuestion() {
+        const question = quizQuestions[currentQuizIndex];
+        
+        // Set numbers
+        document.getElementById('quiz-question-number').innerText = `Question: ${currentQuizIndex + 1}/5`;
+        document.getElementById('quiz-current-score').innerText = `Score: ${quizScore}`;
+        
+        // Set question image/icon
+        document.getElementById('quiz-image').innerText = question.icon;
+        
+        // Prepare option list with correct word
+        let options = [question.word];
+        
+        // Gather incorrect options from the same category's pool to keep it smart and related
+        let otherWords = quizDataset[question.category]
+            .map(item => item.word)
+            .filter(w => w !== question.word);
+        
+        // Shuffle and pick 3 wrong answers
+        otherWords.sort(() => Math.random() - 0.5);
+        options = options.concat(otherWords.slice(0, 3));
+        
+        // Shuffle the final 4 options
+        options.sort(() => Math.random() - 0.5);
+        
+        // Build option buttons
+        const container = document.getElementById('quiz-options-container');
+        container.innerHTML = '';
+        
+        options.forEach(opt => {
+            const btn = document.createElement('button');
+            btn.className = 'btn-option';
+            btn.innerText = opt;
+            btn.onclick = () => checkQuizAnswer(opt, question.word);
+            container.appendChild(btn);
+        });
+    }
+
+    function checkQuizAnswer(selected, correct) {
+        if (selected === correct) {
+            quizScore += 10;
+            speakVoice("Excellent!", 1);
+            triggerConfettiEffect('quiz-image');
+            showFeedback(true, "🎉 Correct! That is the right word!");
+        } else {
+            speakVoice("Oh no!", 1);
+            showFeedback(false, `😢 Oops! The correct word was "${correct}". Keep studying!`);
+        }
+        
+        // Pause briefly before transitioning to let user see feedback/confetti
+        setTimeout(() => {
+            hideFeedback();
+            currentQuizIndex++;
+            if (currentQuizIndex < 5) {
+                loadQuizQuestion();
+            } else {
+                showQuizResults();
+            }
+        }, 1800);
+    }
+
+    function showQuizResults() {
+        document.getElementById('quiz-mode').style.display = 'none';
+        document.getElementById('results-mode').style.display = 'block';
+        
+        document.getElementById('final-score').innerText = quizScore;
+        
+        const feedbackMsg = document.getElementById('results-feedback-message');
+        if (quizScore === 50) {
+            feedbackMsg.innerText = "🏆 Wow, Perfect Score! You are an amazing English Vocabulary Genius! 🎉";
+            speakVoice("Perfect score! You are a genius!", 0.9);
+        } else if (quizScore >= 30) {
+            feedbackMsg.innerText = "🌟 Great job! You know a lot of words. Play again to get a perfect score!";
+            speakVoice("Great job!", 0.9);
+        } else {
+            feedbackMsg.innerText = "📚 Don't worry, practice makes perfect! Try studying the flashcards and try again!";
+            speakVoice("Practice makes perfect!", 0.9);
+        }
+    }
+
+    function quitQuiz() {
+        hideFeedback();
+        document.getElementById('quiz-mode').style.display = 'none';
+        document.getElementById('results-mode').style.display = 'none';
+        document.getElementById('flashcard-mode').style.display = 'block';
+        updateCard();
+    }
+
+    // Initialize Card View at start
+    updateCard();
+</script>
+
+</body>
+</html>
